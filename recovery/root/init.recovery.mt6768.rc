@@ -1,0 +1,27 @@
+on early-init
+    write /sys/module/musb_hdrc/parameters/kernel_init_done 1
+
+on init
+    setprop sys.usb.configfs 1
+    setprop sys.usb.controller musb-hdrc
+    setprop sys.usb.ffs.aio_compat 0
+
+# Binderfs and the servicemanager start request are in TWRP's init phase.
+# Both slot B libbinder clients wait for servicemanager.ready.
+on early-fs
+    start vendor.boot-default
+    start vendor.keymint-default
+    start vendor.gatekeeper
+
+on fs
+    write /sys/class/udc/musb-hdrc/device/cmode 1
+
+on post-fs
+    start keystore2
+
+# Load VP69 Hynitron touch stack after platform panel/DRM/wiite_info/mtk_disp_notify,
+# before class_start default.
+on early-boot
+    insmod /lib/modules/linkbus.ko
+    insmod /lib/modules/hynitron.ko
+    wait /dev/input/event2 3
